@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 Escáner de Circuitos REAL con Inteligencia Artificial</title>
+    <!-- Tailwind CSS para un diseño moderno y fluido -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        /* Efecto de brillo de neon para acentos */
+        .neon-glow {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-height-screen pb-12">
+
+    <!-- Encabezado principal -->
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur py-6 px-8 mb-8">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black text-sky-400 tracking-tight flex items-center gap-2">
+                    ⚡ Analizador de Circuitos con Inteligencia Artificial
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">
+                    Digitalización de esquemas en papel, resolución de mallas por análisis de nodos (MNA) y diagnóstico en vivo.
+                </p>
+            </div>
+            <div id="sim-status" class="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold px-4 py-2 rounded-full text-xs tracking-wider flex items-center gap-2 shrink-0">
+                <span class="animate-pulse">●</span> MOTOR MATEMÁTICO LISTO
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-4">
+        
+        <!-- Caja para colocar la API Key de Google -->
+        <div class="bg-slate-900 border border-rose-500/30 rounded-xl p-5 mb-8 shadow-lg flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
+            <div class="flex-1 w-full">
+                <label class="block text-rose-400 text-xs font-black uppercase tracking-wider mb-2">
+                    🔑 Poné tu Gemini API Key (Nivel Gratuito admitido):
+                </label>
+                <div class="flex gap-2">
+                    <input type="password" id="api-key-input" 
+                           class="w-full bg-slate-950 border border-slate-800 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 outline-none text-white font-mono px-4 py-2.5 rounded-lg text-sm transition"
+                           placeholder="AIzaSy...">
+                </div>
+            </div>
+            <div class="text-xs text-slate-400 shrink-0">
+                <p class="font-semibold text-slate-300">¿No tenés una clave de API?</p>
+                <p class="mt-1">Es 100% gratuita para uso educativo y personal.</p>
+                <a href="https://aistudio.google.com/" target="_blank" class="text-sky-400 hover:text-sky-300 underline font-bold mt-1 inline-block">
+                    Obtener API Key gratis en Google AI Studio ↗
+                </a>
+            </div>
+        </div>
+
+        <!-- Layout de Trabajo -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Columna Izquierda: Captura y Foto -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+                <h2 class="text-md font-bold text-sky-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    📁 1. Entrada de la Imagen
+                </h2>
+                
+                <!-- Dropzone de fotos -->
+                <div onclick="document.getElementById('file-input').click()" 
+                     class="border-2 border-dashed border-slate-800 hover:border-sky-500 hover:bg-sky-500/5 transition rounded-xl p-8 text-center cursor-pointer flex flex-col items-center justify-center min-h-[220px]">
+                    <span id="dropzone-text" class="text-slate-400 text-sm font-semibold max-w-xs">
+                        📸 Hacé clic para seleccionar o arrastrar la foto del circuito desde tu carpeta
+                    </span>
+                    <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFile(this)">
+                    <img id="preview-img" alt="Circuito cargado" class="max-h-[300px] w-auto rounded-lg shadow-lg border border-slate-800 mt-2 hidden object-contain">
+                </div>
+
+                <div class="mt-4 p-3 bg-slate-950 rounded-lg text-xs text-slate-400 leading-relaxed border border-slate-800">
+                    💡 <strong>Consejo para el aula:</strong> Si la foto del alumno se tomó invertida o reflejada (como un espejo), recordá corregir la orientación o voltearla horizontalmente en cualquier editor de fotos antes de subirla.
+                </div>
+
+                <!-- Botón de Acción -->
+                <button onclick="analizarCircuitoConGemini()" 
+                        class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3.5 px-6 rounded-lg text-sm tracking-wider uppercase transition shadow-lg shadow-sky-500/10 mt-6 flex justify-center items-center gap-2 active:scale-95">
+                    🔍 Procesar Imagen con Gemini Vision
+                </button>
+
+                <!-- Caja de Estados de la IA -->
+                <div id="status-ia" class="status-box bg-slate-950 border border-slate-800 rounded-lg p-4 mt-6 text-xs font-mono text-sky-300 hidden max-h-[300px] overflow-y-auto leading-relaxed">
+                    <!-- Logs en vivo -->
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Mediciones Matemáticas -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl min-h-[500px] flex flex-col">
+                <h2 class="text-md font-bold text-sky-400 uppercase tracking-widest mb-4">
+                    📊 2. Análisis Eléctrico Resuelto
+                </h2>
+
+                <!-- Mensaje por defecto cuando no hay datos -->
+                <div id="no-data-msg" class="my-auto text-center py-12">
+                    <p class="text-slate-500 text-sm font-semibold">
+                        Esperando que proceses una foto para inyectar el análisis de nodos en el motor matemático...
+                    </p>
+                </div>
+
+                <!-- Tabla de Resultados -->
+                <div id="results-content" class="hidden flex-1">
+                    <div class="overflow-x-auto">
+                        <table class="results-table w-full text-left font-mono text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 text-xs">
+                                    <th class="py-3 px-2">Componente</th>
+                                    <th class="py-3 px-2">Valor Nominal</th>
+                                    <th class="py-3 px-2">Voltaje en Bornes</th>
+                                    <th class="py-3 px-2 text-right">Intensidad (I)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-body">
+                                <!-- Filas de componentes -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Cuadro de datos técnicos extras -->
+                    <div class="mt-8 p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-lg text-xs">
+                        <h4 class="font-bold text-emerald-400 uppercase tracking-wider mb-2">📌 Nota Técnica del Análisis</h4>
+                        <p class="text-slate-300 leading-relaxed">
+                            Los cálculos fueron computados mediante el método de <strong>Análisis de Tensiones en Nodos Modificado (MNA)</strong>. Este modelo asume que el cable inferior del circuito corresponde al <strong>Nodo de Referencia Fijo (GND) de 0V</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script del sistema -->
+    <script>
+        let base64Image = "";
+
+        // Captura y codificación de imagen a Base64 para enviarla a Gemini
+        function handleFile(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('preview-img');
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    document.getElementById('dropzone-text').classList.add('hidden');
+                    
+                    // Extraer solo la cadena base64 limpia (removiendo el prefijo data:image/jpeg;base64,)
+                    base64Image = e.target.result.split(',')[1];
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Llamada real a la API de Gemini (con filtros robustos de limpieza)
+        async function analizarCircuitoConGemini() {
+            const apiKey = document.getElementById('api-key-input').value.trim();
+            if (!apiKey) { return alert("Por favor, ingresá tu Gemini API Key en el cuadro de arriba para poder realizar el análisis."); }
+            if (!base64Image) { return alert("Por favor, selecciona o arrastra una imagen de un circuito antes de presionar el botón."); }
+
+            const statusBox = document.getElementById('status-ia');
+            statusBox.classList.remove('hidden');
+            statusBox.style.borderColor = '#334155'; // Reset color borde
+            statusBox.innerHTML = "⏳ Enviando esquema a Gemini Vision...\n(Leyendo símbolos, conexiones y valores numéricos en el papel)";
+
+            // Prompt de ingeniería estricto para asegurar que la IA devuelva solo JSON
+            const prompt = `Analiza esta imagen que contiene un circuito eléctrico dibujado a mano alzada. Identifica todos los componentes pasivos (resistencias 'R') y activos (fuentes de tensión continua 'V'), asigna números de nodo correlativos empezando por el 0 (asigna obligatoriamente el nodo 0 al cable de retorno/tierra de la parte inferior de la fuente) y extrae sus valores nominales del texto. 
+
+Devuelve EXCLUSIVAMENTE un arreglo JSON con la lista de componentes usando exactamente el siguiente formato de estructura, sin agregar ningún texto adicional, explicaciones, ni marcas de bloque de código Markdown (como \`\`\`json):
+[
+  {"name": "V1", "type": "V", "value": 12, "nPos": 1, "nNeg": 0},
+  {"name": "R1", "type": "R", "value": 100, "nPos": 1, "nNeg": 2}
+]
+
+Si en el dibujo la fuente de tensión posee los textos 'Vab' o 'V' pero no tiene un valor numérico explícito, asignale por defecto un valor de 12V. Si alguna resistencia no tiene un valor claro, asume 1000 ohms.`;
+
+            // Endpoint oficial para Gemini 2.5 Flash
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [
+                        { text: prompt },
+                        { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+                    ]
+                }]
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+
+                let rawText = data.candidates[0].content.parts[0].text;
+                
+                // LIMPIADOR AVANZADO: Buscamos únicamente la matriz de JSON entre corchetes [ ] 
+                // para descartar cualquier comentario que la IA intente agregar por fuera del bloque.
+                const jsonMatch = rawText.match(/\[\s*\{[\s\S]*\}\s*\]/);
+                if (!jsonMatch) {
+                    throw new Error("El modelo de IA no pudo estructurar un formato de matriz válido. Intenta tomar la foto con mejor luz.\nRespuesta cruda de la IA: " + rawText);
+                }
+                
+                let cleanJson = jsonMatch[0];
+                
+                statusBox.innerHTML = `⚡ <strong>Datos interpretados por la IA:</strong>\n${cleanJson}\n\n⚙️ <strong>Inyectando mallas en el resolvedor MNA...</strong>`;
+
+                const componentes = JSON.parse(cleanJson);
+                resolverMnaReal(componentes);
+
+            } catch (error) {
+                statusBox.style.borderColor = '#ef4444';
+                statusBox.innerHTML = `❌ <strong>Error en el análisis:</strong>\nDetalle: ${error.message}`;
+            }
+        }
+
+        // --- MOTOR MATEMÁTICO REAL: RESOLVEDOR MNA ---
+        function resolverMnaReal(components) {
+            let maxNode = 0;
+            components.forEach(c => {
+                if (c.nPos > maxNode) maxNode = c.nPos;
+                if (c.nNeg > maxNode) maxNode = c.nNeg;
+            });
+
+            const numNodes = maxNode; 
+            const voltageSources = components.filter(c => c.type === 'V');
+            const numV = voltageSources.length;
+            const matrixSize = numNodes + numV;
+
+            if (matrixSize === 0) {
+                document.getElementById('status-ia').innerHTML += `\n\n⚠️ Error: No se detectaron nodos conectados válidos por encima de cero.`;
+                return;
+            }
+
+            // Crear matrices del sistema lineal A * X = Z
+            let A = Array(matrixSize).fill(0).map(() => Array(matrixSize).fill(0));
+            let Z = Array(matrixSize).fill(0);
+
+            // Cargar conductancias de las resistencias en la matriz A
+            components.forEach(c => {
+                if (c.type === 'R' && c.value > 0) {
+                    const g = 1 / c.value;
+                    const nA = c.nPos;
+                    const nB = c.nNeg;
+
+                    if (nA > 0) A[nA - 1][nA - 1] += g;
+                    if (nB > 0) A[nB - 1][nB - 1] += g;
+                    if (nA > 0 && nB > 0) {
+                        A[nA - 1][nB - 1] -= g;
+                        A[nB - 1][nA - 1] -= g;
+                    }
+                }
+            });
+
+            // Cargar fuentes de voltaje independientes
+            voltageSources.forEach((vSrc, i) => {
+                const vIdx = numNodes + i;
+                const nPos = vSrc.nPos;
+                const nNeg = vSrc.nNeg;
+
+                if (nPos > 0) { A[nPos - 1][vIdx] = 1; A[vIdx][nPos - 1] = 1; }
+                if (nNeg > 0) { A[nNeg - 1][vIdx] = -1; A[vIdx][nNeg - 1] = -1; }
+                Z[vIdx] = vSrc.value;
+            });
+
+            // Resolver sistema de ecuaciones lineales por eliminación Gaussiana
+            let X = solveSystem(A, Z);
+            
+            const tbody = document.getElementById('results-body');
+            tbody.innerHTML = "";
+
+            if (!X) {
+                document.getElementById('status-ia').innerHTML += "\n\n⚠️ Error: El circuito devuelto posee una topología inválida (ej: fuente en cortocircuito directo).";
+                return;
+            }
+
+            // Mapear voltajes de los nodos obtenidos
+            let nodeVoltages = { 0: 0 };
+            for (let i = 0; i < numNodes; i++) {
+                nodeVoltages[i + 1] = X[i];
+            }
+
+            // Procesar y renderizar resultados en la tabla
+            components.forEach((c, idx) => {
+                let vDrop = 0;
+                let current = 0;
+                let unitI = "A";
+
+                if (c.type === 'R') {
+                    vDrop = Math.abs((nodeVoltages[c.nPos] || 0) - (nodeVoltages[c.nNeg] || 0));
+                    current = vDrop / c.value;
+                } else if (c.type === 'V') {
+                    vDrop = c.value;
+                    let vSrcIdx = components.filter((comp, i) => comp.type === 'V' && i < idx).length;
+                    current = Math.abs(X[numNodes + vSrcIdx] || 0);
+                }
+
+                // Dar formato de miliamperios si la corriente es muy baja para mejor legibilidad
+                let formattedCurrent = current;
+                if (current < 1 && current > 0) {
+                    formattedCurrent = current * 1000;
+                    unitI = "mA";
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-800 hover:bg-slate-800/20 transition-all";
+                tr.innerHTML = `
+                    <td class="py-3 px-2"><span class="font-bold text-sky-400">${c.name}</span> <span class="text-xs text-slate-500">(${c.type === 'V' ? 'Fuente' : 'Resistor'})</span></td>
+                    <td class="py-3 px-2 text-slate-300">${c.value} ${c.type === 'V' ? 'V' : 'Ω'}</td>
+                    <td class="py-3 px-2 text-purple-400 font-bold">${vDrop.toFixed(2)} V</td>
+                    <td class="py-3 px-2 text-emerald-400 font-bold text-right">${formattedCurrent.toFixed(2)} ${unitI}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('no-data-msg').classList.add('hidden');
+            document.getElementById('results-content').classList.remove('hidden');
+            document.getElementById('status-ia').innerHTML += "\n\n✅ <strong>¡Circuito resuelto! Datos inyectados en la tabla.</strong>";
+        }
+
+        // Algoritmo matemático Gaussiano elemental
+        function solveSystem(A, Z) {
+            let n = A.length;
+            for (let i = 0; i < n; i++) {
+                let maxEl = Math.abs(A[i][i]), maxRow = i;
+                for (let k = i + 1; k < n; k++) { if (Math.abs(A[k][i]) > maxEl) { maxEl = Math.abs(A[k][i]); maxRow = k; } }
+                for (let k = i; k < n; k++) { let tmp = A[maxRow][k]; A[maxRow][k] = A[i][k]; A[i][k] = tmp; }
+                let tmp = Z[maxRow]; Z[maxRow] = Z[i]; Z[i] = tmp;
+                if (Math.abs(A[i][i]) < 1e-12) return null;
+                for (let k = i + 1; k < n; k++) {
+                    let c = -A[k][i] / A[i][i];
+                    for (let j = i; j < n; j++) { if (i === j) A[k][j] = 0; else A[k][j] += c * A[i][j]; }
+                    Z[k] += c * Z[i];
+                }
+            }
+            let X = Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) { X[i] = Z[i] / A[i][i]; for (let k = i - 1; k >= 0; k--) Z[k] -= A[k][i] * X[i]; }
+            return X;
+        }
+    </script>
+</body>
+</html>
